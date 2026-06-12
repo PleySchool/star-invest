@@ -127,6 +127,11 @@
   .cmp-row .fill{height:100%;border-radius:3px;transition:width .9s cubic-bezier(.2,.7,.3,1)}
   .cmp-row .val{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000}
   .cmp-row.mine .nm{color:var(--gold-bright)}
+  .cmp-row .risk{width:86px;flex:none;text-align:right;font-size:10px;color:var(--ink-dim);line-height:1.35}
+  .cmp-row .risk b{color:#ff8b97;font-size:12px}
+  .cmp-row .risk em{display:block;font-style:normal;font-weight:800;font-size:10px}
+  .cmp-row .risk em.ret{color:var(--green)}
+  .cmp-row .risk em.safe{color:var(--cyan)}
   .teach{background:rgba(111,231,255,.07);border-left:3px solid var(--cyan);padding:10px 14px;margin-top:14px;font-size:13px;line-height:1.7;color:#cfe0ff}
   .teach b{color:var(--cyan)}
   .note{font-size:11px;color:var(--ink-dim);line-height:1.7;margin-top:16px;border-top:1px solid rgba(255,255,255,.08);padding-top:12px}
@@ -214,7 +219,7 @@
     <div class="sect-t">📈 你的台幣怎麼長大的</div>
     <div class="legend"><span><i style="background:linear-gradient(90deg,#6fe7ff,#e8c07d)"></i>帳戶價值</span><span><i style="background:#9aa7c7"></i>投入本金</span></div>
     <canvas id="growth" width="900" height="260" style="width:100%;height:auto"></canvas>
-    <div class="sect-t">⚖️ 比一比：你的組合 vs 全押一檔（同樣的投入方式）</div>
+    <div class="sect-t">⚖️ 比一比：報酬 vs 風險（你的組合 vs 全押一檔）</div>
     <div id="compare"></div>
     <div class="teach" id="teach"></div>
     <div class="note">⚠️ 教學用途，非投資建議。資料來源：Yahoo Finance 月線含息報酬，美股以真實 USD/TWD 匯率換算為台幣計價（連匯率影響都算進去），已清理分割與資料異常。歷史不代表未來。</div>
@@ -474,25 +479,34 @@ function drawGrowth(R,animate){
 /* 比較長條 */
 function drawCompare(W,R){
   const box=document.getElementById("compare");box.innerHTML="";
-  const rows=[{nm:"⭐ 我的組合",final:R.final,mine:true,color:"linear-gradient(90deg,#e8c07d,#f7dca0)"}];
-  W.forEach(({id,e})=>{const r=simulate([{id,e,w:1}],startIdx,endIdx,0,+mon.value,freq);rows.push({nm:e.ico+" "+e.nm,final:r.final,color:e.color})});
+  const rows=[{nm:"⭐ 我的組合",final:R.final,mdd:R.mdd,mine:true,color:"linear-gradient(90deg,#e8c07d,#f7dca0)"}];
+  W.forEach(({id,e})=>{const r=simulate([{id,e,w:1}],startIdx,endIdx,0,+mon.value,freq);rows.push({nm:e.ico+" "+e.nm,final:r.final,mdd:r.mdd,color:e.color})});
   const max=Math.max(...rows.map(r=>r.final));
+  const bestRet=rows.reduce((a,b)=>b.final>a.final?b:a);   // 報酬王
+  const safest=rows.reduce((a,b)=>b.mdd<a.mdd?b:a);         // 跌最少＝最穩
   rows.forEach(r=>{const row=document.createElement("div");row.className="cmp-row"+(r.mine?" mine":"");
-    row.innerHTML=`<div class="nm">${r.nm}</div><div class="track"><div class="fill" style="width:0%;background:${r.color}"></div><div class="val">${fmt(r.final)}</div></div>`;
+    const tag=r===bestRet?'<em class="ret">👑 報酬王</em>':(r===safest?'<em class="safe">🛡️ 最穩</em>':'');
+    row.innerHTML=`<div class="nm">${r.nm}</div>
+      <div class="track"><div class="fill" style="width:0%;background:${r.color}"></div><div class="val">${fmt(r.final)}</div></div>
+      <div class="risk">${tag}<span>跌最深 <b>-${r.mdd.toFixed(0)}%</b></span></div>`;
     box.appendChild(row);requestAnimationFrame(()=>row.querySelector(".fill").style.width=(r.final/max*100)+"%")});
 }
 
 function teach(W,R){
   const t=document.getElementById("teach");const adv=document.body.classList.contains("adv");
-  const sorted=[...W].map(({id,e})=>({e,f:simulate([{id,e,w:1}],startIdx,endIdx,0,+mon.value,freq).final})).sort((a,b)=>b.f-a.f);
-  const best=sorted[0].e,worst=sorted[sorted.length-1].e;
   let msg=`<b>看出來了嗎？</b>`;
   if(+mon.value>0)msg+=`你用「${FREQL[freq]}定額」分批買（平均每月 ${fmt(+mon.value)}），總共投入 ${fmt(R.invested)}，最後變 ${fmt(R.final)}。${freq>1?"試著切回每月，你會發現結果只差一點點——<b>頻率不是重點</b>。":"定期定額的好處是<b>跌的時候買比較便宜</b>。"}`;
   else msg+=`你一次投入 ${fmt(R.invested)}，最後變 ${fmt(R.final)}。`;
-  if(W.length===1)msg+=` 你只押 ${W[0].e.nm} 一艘＝賭一個方向，賺賠都最猛，試試多選幾艘分散。`;
-  else{msg+=` 你的組合介於最強的 ${best.nm} 和最弱的 ${worst.nm} 之間。`;
-    if(adv)msg+=` 注意「最大回撤 -${R.mdd.toFixed(0)}%」是中途最痛時帳面縮水多少，分散通常讓回撤變小。`;
-    else msg+=` 不同地區一起買＝雞蛋不放同個籃子。`;}
+  if(W.length===1){
+    const s=simulate([{id:W[0].id,e:W[0].e,w:1}],startIdx,endIdx,0,+mon.value,freq);
+    msg+=` 你只押 ${W[0].e.nm} 一艘＝把全部身家賭一個方向，賺賠都最猛。它中途最痛跌過 <b style="color:var(--red)">-${s.mdd.toFixed(0)}%</b>——撐得住嗎？試試多選幾艘，看看波動會不會變小。`;
+  }else{
+    const singles=W.map(({id,e})=>{const r=simulate([{id,e,w:1}],startIdx,endIdx,0,+mon.value,freq);return {e,f:r.final,mdd:r.mdd}});
+    const top=[...singles].sort((a,b)=>b.f-a.f)[0];
+    msg+=` 過去報酬最高的是 <b>${top.e.nm}</b>（${fmt(top.f)}），但那是<b>事後才知道</b>的——當年沒人保證它會贏，而且它中途最痛跌了 <b style="color:var(--red)">-${top.mdd.toFixed(0)}%</b>。`;
+    msg+=` 你的組合 ${fmt(R.final)}、最痛 -${R.mdd.toFixed(0)}%：報酬不是最高，但<b>波動更小、不怕押錯</b>，是用一點報酬換安心。`;
+    msg+=adv?` 沒有標準答案——要更高報酬就更集中、忍受更大回撤；要安穩就分散。你想當哪種投資人？`:` 沒有標準答案：想衝報酬就集中，想安心就分散，你選哪種？`;
+  }
   t.innerHTML=msg;
 }
 
