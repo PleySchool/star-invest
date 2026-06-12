@@ -70,16 +70,24 @@
   body.adv .adv-only.block{display:block}
   .alloc-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:start}
   @media(max-width:760px){.alloc-grid{grid-template-columns:1fr}}
-  .sliders{display:flex;flex-direction:column;gap:14px}
-  .slr{display:flex;align-items:center;gap:12px}
-  .slr .dot{width:12px;height:12px;flex:none;border-radius:3px}
-  .slr .lab{width:96px;flex:none;font-size:13px;font-weight:700;display:flex;flex-direction:column}
-  .slr .lab small{font-size:10px;color:var(--ink-dim);font-weight:400;letter-spacing:1px}
+  .sliders{display:flex;flex-direction:column;gap:6px}
   input[type=range]{-webkit-appearance:none;height:6px;border-radius:3px;background:rgba(255,255,255,.1);outline:none}
   input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;
     background:radial-gradient(circle at 35% 35%,#fff,var(--gold));cursor:pointer;border:2px solid var(--bg0);box-shadow:0 0 8px var(--gold)}
-  .slr input[type=range]{flex:1}
-  .slr .pct{width:48px;text-align:right;font-weight:800;font-size:14px;color:var(--gold-bright)}
+  .alc{display:flex;align-items:center;gap:10px;margin:2px 0}
+  .alc .dot{width:12px;height:12px;flex:none;border-radius:3px}
+  .alc .lab{flex:1;min-width:0;font-size:13px;font-weight:700;display:flex;flex-direction:column}
+  .alc .lab small{font-size:10px;color:var(--ink-dim);font-weight:400;letter-spacing:1px}
+  .alc .step{width:30px;height:30px;flex:none;border:1px solid var(--line);background:rgba(10,16,32,.6);color:var(--gold-bright);font-size:17px;font-weight:800;cursor:pointer;border-radius:4px;line-height:1;transition:.15s}
+  .alc .step:hover:not(:disabled){background:var(--gold);color:var(--bg0)}
+  .alc .step:disabled{opacity:.25;cursor:not-allowed}
+  .alc .cores{width:64px;flex:none;text-align:center}
+  .alc .cores .pc{font-weight:800;color:var(--gold-bright);font-size:15px}
+  .alc .cores .st{display:block;font-size:10px;color:var(--cyan);letter-spacing:1px;margin-top:1px}
+  .remain{margin-top:6px;text-align:center;font-size:13px;font-weight:700;padding-top:9px;border-top:1px solid rgba(255,255,255,.08)}
+  .remain b{font-size:16px}
+  .remain.ok{color:var(--green)}
+  .remain.left{color:var(--gold-bright)}
   .ring-box{display:flex;flex-direction:column;align-items:center;gap:10px}
   canvas{display:block}
   .empty{color:var(--ink-dim);font-size:13px;padding:8px 2px;letter-spacing:.5px}
@@ -167,7 +175,7 @@
   </section>
 
   <section class="panel">
-    <div class="panel-h"><div class="num">2</div><h2>分配你的台幣</h2><div class="hint">拉滑桿，右邊圓餅即時變</div></div>
+    <div class="panel-h"><div class="num">2</div><h2>分配你的台幣</h2><div class="hint">用 ＋／− 把 10 顆星核分給星艦</div></div>
     <div class="alloc-grid">
       <div class="sliders" id="sliders"><div class="empty">← 先在上面招募至少一艘星艦</div></div>
       <div class="ring-box"><canvas id="ring" width="220" height="220"></canvas><div class="empty" id="ringcap">尚未配置</div></div>
@@ -237,14 +245,15 @@
     <div class="fire-wrap" style="margin:6px 0 16px"><button class="fire" id="project" disabled style="font-size:15px;padding:13px 36px">🔮 推估未來 30 年</button></div>
     <div id="projout" style="display:none">
       <div class="legend">
-        <span><i style="background:#5cffa6"></i>樂觀(前10%)</span><span><i style="background:var(--gold)"></i>中位(50%)</span>
-        <span><i style="background:var(--red)"></i>悲觀(後10%)</span><span><i style="background:#9aa7c7"></i>投入本金</span></div>
+        <span><i style="background:var(--gold)"></i>中位(50%)</span><span><i style="background:rgba(111,231,255,.5)"></i>多數落點範圍</span>
+        <span><i style="background:rgba(231,238,251,.6)"></i>幾種可能路徑</span><span><i style="background:#9aa7c7"></i>投入本金</span></div>
       <canvas id="fan" width="900" height="280" style="width:100%;height:auto"></canvas>
       <div id="poolInfo" style="text-align:center;font-size:11px;color:var(--ink-dim);margin-top:6px"></div>
+      <div style="text-align:center;font-size:11px;color:var(--ink-dim);margin-top:2px">色帶＝多數結果落點；<b style="color:#e9eefb">細線＝幾種真實會走的路（會崩盤、會顛簸）</b></div>
       <div id="futureTable"></div>
       <div class="teach" id="futureTeach"></div>
     </div>
-    <div class="note">⚠️ 推估抽樣自<b>長期大盤月報酬</b>（S&amp;P500／Nasdaq 回到 1986、台股加權回到 1997，含 1987、2000、2008、2020 等空頭），跑 800 次模擬。早期以大盤指數趨勢近似（美股不含息、略保守；新興市場以台股加權近似），<b>不是預測</b>。固定看 30 年，定期定額投入到設定年數後停止、續抱到第 30 年。</div>
+    <div class="note">⚠️ 推估抽樣自<b>長期大盤月報酬</b>（S&amp;P500／Nasdaq 回到 1986、台股加權回到 1997，含 1987、2000、2008、2020 等空頭），用「12 個月區塊」隨機接龍跑 800 次模擬（保留崩盤的連續性，所以每條路徑都會經歷大跌）。早期以大盤指數趨勢近似（美股不含息、略保守；新興市場以台股加權近似），<b>不是預測</b>。色帶是百分位（會被抹平所以看起來平滑），真正的單一未來長得像那幾條<b>會崩盤的細線</b>。固定看 30 年，投入到設定年數後停止、續抱到第 30 年。</div>
   </section>
 </div>
 
@@ -307,32 +316,52 @@ ORDER.forEach(id=>{
 function toggle(id,el){
   if(selected.has(id)){selected.delete(id);el.classList.remove("sel");sClick();}
   else{if(selected.size>=5){el.animate([{boxShadow:"0 0 0 2px var(--red) inset"},{boxShadow:"none"}],{duration:400});return;}
-    selected.set(id,50);el.classList.add("sel");sClick();}
-  buildSliders();
+    selected.set(id,0);el.classList.add("sel");sClick();}
+  evenDistribute();
+  buildAllocator();
 }
 
-/* 配置滑桿 */
+/* 星核積木分配：共 10 顆，每顆 = 10%。改一艘別艘不動，從「剩餘」拿/還 */
 const slBox=document.getElementById("sliders");
-function buildSliders(){
+function total(){let t=0;selected.forEach(c=>t+=c);return t;}
+function remaining(){return 10-total();}
+function evenDistribute(){
+  const ids=[...selected.keys()],n=ids.length;if(!n)return;
+  const base=Math.floor(10/n),rem=10-base*n;
+  ids.forEach((id,i)=>selected.set(id,base+(i<rem?1:0)));
+}
+function bump(id,d){
+  const cur=selected.get(id);
+  if(d>0&&remaining()<=0)return;
+  if(d<0&&cur<=0)return;
+  selected.set(id,cur+d);sClick();buildAllocator();
+}
+function buildAllocator(){
   slBox.innerHTML="";
-  if(selected.size===0){slBox.innerHTML='<div class="empty">← 先在上面招募至少一艘星艦</div>';
-    document.getElementById("fire").disabled=true;document.getElementById("project").disabled=true;drawRing();return;}
-  selected.forEach((w,id)=>{
-    const e=META[id];const row=document.createElement("div");row.className="slr";
-    row.innerHTML=`<span class="dot" style="background:${e.color}"></span><span class="lab">${e.nm}<small>${id}</small></span>
-      <input type="range" min="0" max="100" value="${w}" data-id="${id}"><span class="pct">0%</span>`;
-    row.querySelector("input").oninput=ev=>{selected.set(id,+ev.target.value);refresh()};
+  if(selected.size===0){slBox.innerHTML='<div class="empty">← 先在上面招募至少一艘星艦</div>';updateRun();drawRing();return;}
+  selected.forEach((c,id)=>{
+    const e=META[id];const row=document.createElement("div");row.className="alc";
+    row.innerHTML=`<span class="dot" style="background:${e.color}"></span>
+      <span class="lab">${e.nm}<small>${id}</small></span>
+      <button class="step minus" ${c<=0?"disabled":""}>−</button>
+      <span class="cores"><span class="pc">${c*10}%</span><span class="st">★ ${c}</span></span>
+      <button class="step plus" ${remaining()<=0?"disabled":""}>＋</button>`;
+    row.querySelector(".minus").onclick=()=>bump(id,-1);
+    row.querySelector(".plus").onclick=()=>bump(id,1);
     slBox.appendChild(row);
   });
-  document.getElementById("fire").disabled=false;document.getElementById("project").disabled=false;refresh();
+  const rem=remaining(),bar=document.createElement("div");bar.className="remain "+(rem===0?"ok":"left");
+  bar.innerHTML=rem===0?"✅ 10 顆星核分配完成（總和 100%）":`🔋 剩餘星核 <b>${rem}</b> 顆　·　分配完才能開始`;
+  slBox.appendChild(bar);
+  refresh();
 }
-function weights(){let s=0;selected.forEach(w=>s+=w);const o=[];selected.forEach((w,id)=>o.push({id,e:META[id],w:s>0?w/s:1/selected.size}));return o}
-function refresh(){
-  const W=weights();
-  document.querySelectorAll(".slr").forEach((row,i)=>row.querySelector(".pct").textContent=Math.round(W[i].w*100)+"%");
-  drawRing(W);
-  reflow();
+function updateRun(){
+  const ok=selected.size>0&&remaining()===0;
+  document.getElementById("fire").disabled=!ok;
+  document.getElementById("project").disabled=!ok;
 }
+function weights(){const o=[];selected.forEach((c,id)=>o.push({id,e:META[id],w:c/10}));return o}
+function refresh(){drawRing(weights());updateRun();reflow();}
 
 /* 環圈圖 */
 const ring=document.getElementById("ring"),rx=ring.getContext("2d");
@@ -340,9 +369,12 @@ function drawRing(W){
   const dpr=window.devicePixelRatio||1,sz=220;ring.width=sz*dpr;ring.height=sz*dpr;ring.style.width=ring.style.height=sz+"px";
   rx.setTransform(dpr,0,0,dpr,0,0);rx.clearRect(0,0,sz,sz);
   const cx=sz/2,cy=sz/2,R=92,r=58;
-  document.getElementById("ringcap").textContent=W&&W.length?W.length+" 艘星艦":"尚未配置";
-  if(!W||!W.length){rx.beginPath();rx.arc(cx,cy,(R+r)/2,0,7);rx.strokeStyle="rgba(255,255,255,.12)";rx.lineWidth=R-r;rx.stroke();return;}
-  let a=-Math.PI/2;W.forEach(({e,w})=>{const a2=a+w*Math.PI*2;rx.beginPath();rx.moveTo(cx,cy);rx.arc(cx,cy,R,a,a2);rx.closePath();rx.fillStyle=e.color;rx.fill();a=a2});
+  const live=W?W.filter(x=>x.w>0):null;
+  document.getElementById("ringcap").textContent=live&&live.length?live.length+" 艘星艦":"尚未配置";
+  if(!live||!live.length){rx.beginPath();rx.arc(cx,cy,(R+r)/2,0,7);rx.strokeStyle="rgba(255,255,255,.12)";rx.lineWidth=R-r;rx.stroke();return;}
+  let a=-Math.PI/2,sum=0;
+  live.forEach(({e,w})=>{const a2=a+w*Math.PI*2;rx.beginPath();rx.moveTo(cx,cy);rx.arc(cx,cy,R,a,a2);rx.closePath();rx.fillStyle=e.color;rx.fill();a=a2;sum+=w});
+  if(sum<0.999){const a2=a+(1-sum)*Math.PI*2;rx.beginPath();rx.moveTo(cx,cy);rx.arc(cx,cy,R,a,a2);rx.closePath();rx.fillStyle="rgba(255,255,255,.10)";rx.fill();}
   rx.beginPath();rx.arc(cx,cy,r,0,7);rx.fillStyle="#0c1322";rx.fill();
   rx.fillStyle="#e8c07d";rx.font="700 13px sans-serif";rx.textAlign="center";rx.fillText("資金配置",cx,cy+4);
 }
@@ -441,7 +473,7 @@ function compute(animate){
   else fEl.textContent=fmt(R.final);
   drawGrowth(R,animate);drawCompare(W,R);teach(W,R);
 }
-function reflow(){if(hasRun)compute(false);if(hasProjected)runProjection(false);}
+function reflow(){if(selected.size===0||remaining()!==0)return;if(hasRun)compute(false);if(hasProjected)runProjection(false);}
 
 /* 成長圖：價值線 + 本金線 */
 const g=document.getElementById("growth"),gx=g.getContext("2d");let gAnim;
@@ -524,7 +556,7 @@ document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#mode button").forEach(x=>x.classList.remove("on"));b.classList.add("on");sClick();
   document.body.classList.toggle("adv",b.dataset.mode==="adv");document.body.classList.toggle("basic",b.dataset.mode==="basic");reflow();});
 document.getElementById("sound").onclick=function(){soundOn=!soundOn;this.textContent=soundOn?"🔊 音效":"🔇 靜音";if(soundOn)sClick()};
-document.getElementById("reset").onclick=()=>{selected.clear();hasRun=false;document.querySelectorAll(".card").forEach(c=>c.classList.remove("sel"));res.classList.remove("show");buildSliders();sClick()};
+document.getElementById("reset").onclick=()=>{selected.clear();hasRun=false;document.querySelectorAll(".card").forEach(c=>c.classList.remove("sel"));res.classList.remove("show");buildAllocator();sClick()};
 
 /* ===== 未來推估：蒙地卡羅 ===== */
 // 從長期大盤池取出此組合的可抽樣月報酬（取所有選到 ETF 都有資料的重疊月份）
@@ -536,13 +568,14 @@ function projReturns(W){
   return {pool,start:startI>=0?ms[startI]:"—"};
 }
 function montecarlo(W,Mo,fq,stopY,sims){
-  const pr=projReturns(W),pool=pr.pool,P=pool.length,months=360,stopM=stopY*12;
+  const pr=projReturns(W),pool=pr.pool,P=pool.length,months=360,stopM=stopY*12,BLK=12;
   const cols=[];for(let m=0;m<=months;m++)cols.push(new Float64Array(sims));
   const invested=new Array(months+1).fill(0);
   for(let s=0;s<sims;s++){
-    let val=0,inv=0;
+    let val=0,inv=0,blk=[],bi=1e9;
     for(let m=0;m<=months;m++){
-      if(m>0&&P>0)val*=1+pool[(Math.random()*P)|0];
+      // 12 個月「區塊」取樣：保留崩盤的連續性，回撤更貼近真實（2000/2008 那種一路跌）
+      if(m>0&&P>0){if(bi>=blk.length){const st=(Math.random()*Math.max(1,P-BLK))|0;blk=pool.slice(st,st+BLK);bi=0;}val*=1+blk[bi++];}
       const c=(m<stopM&&m%fq===0)?Mo*fq:0;   // 投到 stopY 年後停止，之後續抱複利
       val+=c;inv+=c;cols[m][s]=val;if(s===0)invested[m]=inv;
     }
@@ -550,7 +583,8 @@ function montecarlo(W,Mo,fq,stopY,sims){
   const pct=(arr,p)=>{const a=Float64Array.from(arr).sort();return a[Math.min(a.length-1,Math.floor(p*a.length))];};
   const b={p10:[],p25:[],p50:[],p75:[],p90:[]};
   for(let m=0;m<=months;m++){b.p10.push(pct(cols[m],.10));b.p25.push(pct(cols[m],.25));b.p50.push(pct(cols[m],.50));b.p75.push(pct(cols[m],.75));b.p90.push(pct(cols[m],.90));}
-  return {months,bands:b,invested,poolLen:P,poolStart:pr.start,stopY};
+  const samples=[];for(let s=0;s<4;s++)samples.push(cols.map(c=>c[s]));   // 取幾條真實模擬路徑疊圖（會彎曲、會崩盤）
+  return {months,bands:b,invested,poolLen:P,poolStart:pr.start,stopY,samples};
 }
 function fmtShort(v){if(v>=1e8)return (v/1e8).toFixed(1)+"億";if(v>=1e4)return Math.round(v/1e4)+"萬";return Math.round(v);}
 const fan=document.getElementById("fan"),fx=fan.getContext("2d");let fanAnim;
@@ -571,6 +605,9 @@ function drawFan(mc,animate){
     const k=Math.max(1,Math.floor((n-1)*prog));
     band(mc.bands.p90,mc.bands.p10,k,"rgba(111,231,255,.10)");
     band(mc.bands.p75,mc.bands.p25,k,"rgba(111,231,255,.17)");
+    // 疊上幾條真實模擬路徑（會崩盤、會彎曲）→ 看得出單一未來其實很顛簸
+    if(mc.samples){fx.lineWidth=1;fx.setLineDash([]);mc.samples.forEach(pth=>{fx.strokeStyle="rgba(231,238,251,.22)";fx.beginPath();
+      for(let i=0;i<=k;i++){const x=xAt(i),y=Math.max(pT,Math.min(pT+plotH,yAt(pth[i])));i?fx.lineTo(x,y):fx.moveTo(x,y);}fx.stroke();});}
     line(mc.invested,k,"#9aa7c7",1.5,[5,4]);
     line(mc.bands.p90,k,"rgba(92,255,166,.55)",1.2);
     line(mc.bands.p10,k,"rgba(255,92,108,.55)",1.2);
